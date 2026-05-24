@@ -1,0 +1,6 @@
+{
+  "name": "산현중학교 품앗이 사이트",
+  "description": "산현중학교의 반별 도움, 발전, 칭찬, 봉사 품앗이 점수를 실시간으로 기록하고 랭킹을 집계하는 교사용 대시보드 및 학생용 조회 시스템입니다.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

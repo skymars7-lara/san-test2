@@ -1,0 +1,87 @@
+{
+  "entities": {
+    "Teacher": {
+      "title": "Teacher",
+      "description": "교사 정보 관리 및 승인 상태",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "교사 UID" },
+        "email": { "type": "string", "description": "이메일 주소" },
+        "name": { "type": "string", "description": "교사 이름" },
+        "classId": { "type": "string", "description": "담당 학급 ID (선택사항)" },
+        "isApproved": { "type": "boolean", "description": "관리자 승인 상태" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "가입 일시" }
+      },
+      "required": ["id", "email", "name", "isApproved", "createdAt"]
+    },
+    "Class": {
+      "title": "Class",
+      "description": "학년 및 반 정보",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "학급 고유 ID (예: 1-1, 2-3)" },
+        "grade": { "type": "integer", "description": "학년" },
+        "classNum": { "type": "integer", "description": "반" },
+        "totalScore": { "type": "integer", "description": "학급 총점" },
+        "scores": {
+          "type": "object",
+          "description": "분야별 점수 합계"
+        }
+      },
+      "required": ["id", "grade", "classNum", "totalScore"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "학생 정보 및 품앗이 점수",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "학생 고유 ID (예: 1-1-12)" },
+        "name": { "type": "string", "description": "학생 이름" },
+        "classId": { "type": "string", "description": "소속 학급 ID" },
+        "grade": { "type": "integer", "description": "학년" },
+        "classNum": { "type": "integer", "description": "반" },
+        "number": { "type": "integer", "description": "번호" },
+        "help": { "type": "integer", "description": "도움점수" },
+        "growth": { "type": "integer", "description": "발전점수" },
+        "praise": { "type": "integer", "description": "칭찬점수" },
+        "service": { "type": "integer", "description": "봉사점수" },
+        "totalScore": { "type": "integer", "description": "합계 점수" }
+      },
+      "required": ["id", "name", "classId", "grade", "classNum", "number", "help", "growth", "praise", "service", "totalScore"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "학생별 교사 남김 코멘트",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "코멘트 ID" },
+        "studentId": { "type": "string", "description": "대상 학생 ID" },
+        "studentName": { "type": "string", "description": "대상 학생 이름" },
+        "classId": { "type": "string", "description": "학생 소속 학반" },
+        "authorId": { "type": "string", "description": "작성자 UID" },
+        "authorName": { "type": "string", "description": "작성자 이름" },
+        "content": { "type": "string", "description": "코멘트 내용" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "작성 일시" }
+      },
+      "required": ["id", "studentId", "studentName", "classId", "authorId", "authorName", "content", "createdAt"]
+    }
+  },
+  "firestore": {
+    "teachers/{teacherId}": {
+      "schema": "Teacher",
+      "description": "교사 정보 컬렉션"
+    },
+    "classes/{classId}": {
+      "schema": "Class",
+      "description": "학급 정보 컬렉션"
+    },
+    "students/{studentId}": {
+      "schema": "Student",
+      "description": "학생 정보 컬렉션"
+    },
+    "comments/{commentId}": {
+      "schema": "Comment",
+      "description": "학생 코멘트 컬렉션"
+    }
+  }
+}

@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && request.auth.token.email == 'skymars7swd@gmail.com';
+    }
+
+    function isTeacherApproved() {
+      return isVerified() && (
+        request.auth.token.email == 'skymars7swd@gmail.com' ||
+        get(/databases/$(database)/documents/teachers/$(request.auth.uid)).data.isApproved == true
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Teachers Collection Rules ---
+    match /teachers/{teacherId} {
+      allow get: if isSignedIn() && isValidId(teacherId);
+      allow list: if isSignedIn();
+      
+      allow create: if isSignedIn() && isValidId(teacherId) && 
+        teacherId == request.auth.uid &&
+        incoming().keys().hasAll(['id', 'email', 'name', 'isApproved', 'createdAt']) &&
+        incoming().keys().size() == 5 &&
+        incoming().id == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().isApproved == (request.auth.token.email == 'skymars7swd@gmail.com' ? true : false) &&
+        incoming().createdAt == request.time;
+
+      allow update: if isSignedIn() && isValidId(teacherId) && (
+        isAdmin() || (
+          teacherId == request.auth.uid &&
+          (incoming().keys().hasAll(['id', 'email', 'name', 'classId', 'isApproved', 'createdAt']) || incoming().keys().hasAll(['id', 'email', 'name', 'isApproved', 'createdAt'])) &&
+          incoming().id == existing().id &&
+          incoming().email == existing().email &&
+          incoming().isApproved == existing().isApproved &&
+          incoming().createdAt == existing().createdAt
+        )
+      );
+
+      allow delete: if isAdmin() && isValidId(teacherId);
+    }
+
+    // --- Classes Collection Rules ---
+    match /classes/{classId} {
+      allow get, list: if true;
+      
+      allow create: if isTeacherApproved() && isValidId(classId) &&
+        incoming().keys().hasAll(['id', 'grade', 'classNum', 'totalScore', 'scores']) &&
+        incoming().id == classId;
+
+      allow update: if isTeacherApproved() && isValidId(classId) &&
+        incoming().id == existing().id;
+
+      allow delete: if isAdmin() && isValidId(classId);
+    }
+
+    // --- Students Collection Rules ---
+    match /students/{studentId} {
+      allow get, list: if true;
+
+      allow create: if isTeacherApproved() && isValidId(studentId) &&
+        incoming().keys().hasAll(['id', 'name', 'classId', 'grade', 'classNum', 'number', 'help', 'growth', 'praise', 'service', 'totalScore']) &&
+        incoming().id == studentId;
+
+      allow update: if isTeacherApproved() && isValidId(studentId) &&
+        incoming().id == existing().id;
+
+      allow delete: if isTeacherApproved() && isValidId(studentId);
+    }
+
+    // --- Comments Collection Rules ---
+    match /comments/{commentId} {
+      allow get, list: if true;
+
+      allow create: if isTeacherApproved() && isValidId(commentId) &&
+        incoming().keys().hasAll(['id', 'studentId', 'studentName', 'classId', 'authorId', 'authorName', 'content', 'createdAt']) &&
+        incoming().id == commentId &&
+        incoming().authorId == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isTeacherApproved() && isValidId(commentId) &&
+        incoming().id == existing().id &&
+        (existing().authorId == request.auth.uid || isAdmin());
+
+      allow delete: if isTeacherApproved() && isValidId(commentId) &&
+        (existing().authorId == request.auth.uid || isAdmin());
+    }
+  }
+}
